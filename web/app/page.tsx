@@ -7,6 +7,7 @@ import Icon, { type IconName } from "@/components/Icon";
 import MostCovered from "@/components/MostCovered";
 import Select from "@/components/Select";
 import StoryCard from "@/components/StoryCard";
+import StoryDialog from "@/components/StoryDialog";
 import TopicNav from "@/components/TopicNav";
 import {
   LANGS,
@@ -71,6 +72,8 @@ export default function Home() {
   const [source, setSource] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [cursor, setCursor] = useState(-1);
+  // The story opened in the dialog, if any.
+  const [opened, setOpened] = useState<Story | null>(null);
   // "Unread only" works on a snapshot, so a story does not vanish the moment it is opened.
   const [hidden, setHidden] = useState(reader.read);
   const [marked, setMarked] = useState<Story[]>([]);
@@ -188,10 +191,15 @@ export default function Home() {
     ? [...(front.lead ? [front.lead] : []), ...front.blocks.flatMap((block) => block.items)]
     : ordered.slice(0, limit);
 
+  const openStory = (story: Story) => {
+    setOpened(story);
+    reader.setRead([story], true);
+  };
+
   // Keyboard control. Physical key codes, so it also works with a Cyrillic layout.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (opened || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea")) {
         if (event.key === "Escape") target.blur();
@@ -200,6 +208,7 @@ export default function Home() {
       const story = shown[cursor];
       if (event.code === "KeyJ") setCursor(Math.min(cursor + 1, shown.length - 1));
       else if (event.code === "KeyK") setCursor(Math.max(cursor - 1, 0));
+      else if (event.key === "Enter" && story && !target.closest("a, button, summary")) openStory(story);
       else if (event.code === "KeyO" && story) {
         window.open(story.url, "_blank", "noopener,noreferrer");
         reader.setRead([story], true);
@@ -259,6 +268,7 @@ export default function Home() {
       showLang={mixed}
       onRead={(value) => reader.setRead([story], value)}
       onSave={() => reader.toggleSaved(story)}
+      onOpen={() => openStory(story)}
       translated={translated}
       target={target}
     />
@@ -282,6 +292,7 @@ export default function Home() {
       <MostCovered
         stories={mine}
         onRead={(story) => reader.setRead([story], true)}
+        onOpen={openStory}
         translated={translated}
         target={target}
       />
@@ -522,6 +533,18 @@ export default function Home() {
         )}
         <p className="keys">{t.keys}</p>
       </div>
+
+      {opened && (
+        <StoryDialog
+          key={opened.id}
+          story={opened}
+          saved={reader.isSaved(opened)}
+          onSave={() => reader.toggleSaved(opened)}
+          onClose={() => setOpened(null)}
+          translated={translated}
+          target={target}
+        />
+      )}
     </>
   );
 }

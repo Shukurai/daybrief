@@ -4,6 +4,8 @@ A morning news briefing for the topics and languages you choose (German, English
 Every day a Python pipeline collects public RSS feeds, merges duplicate stories and publishes
 the result to a static Next.js site.
 
+**Live:** https://daybrief-kappa.vercel.app
+
 ```
 RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js, static)
                  │  GitHub Actions, daily
@@ -29,6 +31,7 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
 - Visual style inspired by the [Haulix dashboard concept](https://dribbble.com/shots/27229691-UI-UX-Design-for-Logistics-Dashboard-Haulix) by Phenomenon Studio; no assets are taken from it
 - Optional translation of headlines and teasers into DE, EN or RU (local model, no API key), with the original one click away
 - One entry per story, with links to every outlet that reported it
+- A story opens over the list with the longer text its feed offers (if any) and a button to the original
 - An event reported in several of your languages is one card, with the other headlines inside
 - Everything personal stays in the browser: no account, no tracking
 - Statistics page: articles collected, duplicates merged, broken feeds, run history
@@ -103,8 +106,9 @@ The model can be changed with the environment variable `DAYBRIEF_MODEL`.
   It is by far the slowest step: about 0.9 s per story and
   target language on an 8-thread desktop CPU, so some 35 minutes for a full day in all three.
   `collect.py --translate-to ru` limits the languages; `--translate-to` alone skips the step. Unchanged stories are not translated twice.
-- **Content.** Only headlines, short teasers and image links from the publishers' own RSS
-  feeds are shown, always linking to the original. Check each publisher's feed terms before
+- **Content.** Only what the publishers put into their own RSS feeds is shown: headlines,
+  teasers, image links and, when a story is opened, up to 1,200 characters of a longer feed text
+  (`more.json`). Article pages are never fetched, and every story links to the original. Check each publisher's feed terms before
   running this as a public or commercial service.
 
 Sources are configured in `collector/sources.json`. A new topic or subtopic also has to be added

@@ -1,6 +1,7 @@
 "use client";
 
 import Icon from "@/components/Icon";
+import { inPage } from "@/lib/click";
 import type { Lang, Story } from "@/lib/data";
 import { TEXT } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
@@ -9,6 +10,7 @@ type Props = {
   /** Every story matching the personal settings. */
   stories: Story[];
   onRead: (story: Story) => void;
+  onOpen: (story: Story) => void;
   translated: (url: string, lang: Lang) => readonly [string, string, ...string[]] | undefined;
   target: Lang;
 };
@@ -41,7 +43,8 @@ export default function MostCovered(props: Props) {
               href={story.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => props.onRead(story)}
+              aria-haspopup="dialog"
+              onClick={inPage(() => props.onOpen(story))}
               onAuxClick={() => props.onRead(story)}
             >
               <b lang={props.translated(story.url, story.lang) ? props.target : story.lang}>

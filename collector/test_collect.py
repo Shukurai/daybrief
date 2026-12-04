@@ -91,6 +91,20 @@ class CollectTest(unittest.TestCase):
     def test_shorten_cuts_on_word_boundary(self):
         self.assertEqual(collect.shorten("alpha beta gamma", 12), "alpha beta…")
 
+    def test_longer_feed_text_keeps_paragraphs_and_is_capped(self):
+        body = "<p>" + "word " * 80 + "</p><script>x()</script><p>" + "more " * 300 + "</p>"
+        text = collect.longer_text({"summary": "Short.", "content": [{"value": body}]})
+        self.assertEqual(text.count("\n"), 1)
+        self.assertNotIn("x()", text)
+        self.assertLessEqual(len(text), collect.MORE_LENGTH + 1)
+
+    def test_link_labels_are_left_out(self):
+        text = collect.paragraphs("<p>Fact.</p><p><a>Continue reading...</a></p><p>Читать далее →</p>")
+        self.assertEqual(text, "Fact.")
+
+    def test_a_short_teaser_has_no_longer_text(self):
+        self.assertEqual(collect.longer_text({"summary": "<p>Short.</p>"}), "")
+
     def test_unsafe_links_are_rejected(self):
         entry = {"title": "x", "link": "javascript:alert(1)"}
         source = {"name": "A", "lang": "en", "topic": "world"}

@@ -31,6 +31,11 @@ MAX_FEED_BYTES = 8_000_000
 WINDOW_HOURS = 36
 PER_FEED_LIMIT = 30
 SUMMARY_LENGTH = 240
+MORE_LENGTH = 1200  # longer feed text, shown when a story is opened
+# Link labels that feeds leave at the end of their text.
+READ_ON = re.compile(
+    r"(?i)^(continue reading|read more|read full story|comments|weiterlesen|mehr lesen|читать далее|читать дальше)\W*$"
+)
 HISTORY_LIMIT = 60
 
 
@@ -43,6 +48,26 @@ def shorten(text: str, limit: int = SUMMARY_LENGTH) -> str:
     if len(text) <= limit:
         return text
     return text[:limit].rsplit(" ", 1)[0].rstrip(".,;:–- ") + "…"
+
+
+def paragraphs(value: str) -> str:
+    """Plain text of a feed's HTML, one paragraph per line."""
+    text = re.sub(r"(?is)<(script|style|figure)\b.*?</\1>", " ", value or "")
+    text = re.sub(r"(?i)</(p|div|li|h[1-6]|blockquote)>|<br\s*/?>", "\n", text)
+    lines = (clean_text(line) for line in text.split("\n"))
+    # WordPress feeds end with "The post ... appeared first on ...".
+    kept = (line for line in lines if line and not READ_ON.match(line))
+    return "\n".join(line for line in kept if "appeared first on" not in line)
+
+
+def longer_text(entry) -> str:
+    """What the feed offers beyond the teaser on the card; empty if nothing.
+
+    Only text the publisher put into its own feed: article pages are never fetched.
+    """
+    offered = [entry.get("summary", ""), *(c.get("value", "") for c in entry.get("content", []))]
+    best = max((paragraphs(value) for value in offered), key=len)
+    return shorten(best, MORE_LENGTH) if len(best) > SUMMARY_LENGTH else ""
 
 
 def is_web_url(url: str) -> bool:
@@ -80,6 +105,7 @@ def parse_entry(entry, source: dict, now: datetime) -> dict | None:
         "url": url,
         "summary": "" if summary == title else shorten(summary),
         "image": find_image(entry),
+        "more": longer_text(entry),
         "published": published.isoformat(timespec="seconds"),
         "source": source["name"],
         "lang": source["lang"],
@@ -131,6 +157,7 @@ def to_story(group: list) -> dict:
         "sub": next((a.get("sub") for a in group if a["topic"] == topic and a.get("sub")), None),
         "published": max(a["published"] for a in group),
         "sources": sources,
+        "more": main.get("more", ""),
     }
 
 
@@ -180,6 +207,8 @@ def run(out_dir: Path, targets: tuple = tuple(translate.CODES)) -> int:
     stories = [to_story(g) for g in dedupe.cluster(articles)]
     events = cross.add_events(stories)
     stories = rank(stories)
+    # Kept in a file of its own, which the site loads only when a story is opened.
+    longer = {story["url"]: text for story in stories if (text := story.pop("more"))}
     summaries = digest.build(stories)
     stats = {
         "date": now.isoformat(timespec="seconds"),
@@ -195,6 +224,7 @@ def run(out_dir: Path, targets: tuple = tuple(translate.CODES)) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     # Before latest.json, so the site never shows new stories with yesterday's translations.
     translated = translate.add_translations(stories, out_dir, targets=targets) if targets else "off"
+    write_json(out_dir / "more.json", longer)
     write_json(
         out_dir / "latest.json",
         {"stats": stats, "feeds": reports, "digest": summaries, "stories": stories},
