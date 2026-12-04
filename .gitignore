@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.models/
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+*.tmp
+.env*
+_design-backup/

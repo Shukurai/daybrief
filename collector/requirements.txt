@@ -1,0 +1,7 @@
+feedparser==6.0.14
+fastembed==0.9.1
+# Runs the local translation model
+ctranslate2==4.9.1
+# Only needed for the optional AI digest
+anthropic==2.17.0
+pydantic==2.14.4
