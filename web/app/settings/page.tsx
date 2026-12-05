@@ -2,19 +2,13 @@
 
 import { useState } from "react";
 import Select from "@/components/Select";
-import { LANGS, subtopicsOf, TOPICS, useJson, type Latest, type Sub } from "@/lib/data";
-import { langsFor, toggleTopicLang } from "@/lib/filter";
+import Survey from "@/components/Survey";
+import { LANGS, LANGUAGE_LABELS, subtopicsOf, TOPICS, useJson, type Latest, type Sub } from "@/lib/data";
+import { langsFor, toggleRequired, toggleTopicLang } from "@/lib/filter";
 import { SUB_NAMES, TEXT, TOPIC_NAMES } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 
-const LANGUAGE_LABELS = { de: "Deutsch", en: "English", ru: "Русский" };
 const THEME_KEY = "daybrief.theme";
-
-/** Add or remove an item. The last item of a required list cannot be removed. */
-function toggle<T>(list: T[], item: T): T[] {
-  if (!list.includes(item)) return [...list, item];
-  return list.length > 1 ? list.filter((x) => x !== item) : list;
-}
 
 function Words({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
   const [text, setText] = useState(value.join("\n"));
@@ -42,9 +36,13 @@ function storedTheme(): string {
 }
 
 export default function Settings() {
-  const { prefs, update } = usePrefs();
+  const { prefs, update, reset } = usePrefs();
   const { data } = useJson<Latest>("/data/latest.json");
   const [theme, setTheme] = useState(storedTheme);
+  const [asking, setAsking] = useState(false);
+  // Resetting takes a second press. The count also empties the keyword boxes afterwards.
+  const [sure, setSure] = useState(false);
+  const [resets, setResets] = useState(0);
   const t = TEXT[prefs.ui];
 
   const chooseTheme = (value: string) => {
@@ -53,6 +51,15 @@ export default function Settings() {
     try {
       localStorage.setItem(THEME_KEY, value);
     } catch {}
+  };
+
+  const resetAll = () => {
+    if (!sure) return setSure(true);
+    setSure(false);
+    setResets(resets + 1);
+    chooseTheme("dark");
+    // Without the "onboarded" mark the questions of the first visit come up again.
+    reset();
   };
 
   const toggleSub = (sub: Sub) =>
@@ -81,21 +88,32 @@ export default function Settings() {
       <h1>{t.settings}</h1>
       <p className="muted">{t.localNote}</p>
 
-      <fieldset>
+      <div className="setup">
+        <button type="button" onClick={() => setAsking(true)}>
+          {t.setupAgain}
+        </button>
+        <button type="button" onClick={resetAll} onBlur={() => setSure(false)}>
+          {sure ? t.resetConfirm : t.resetSettings}
+        </button>
+        <small className="muted">{t.resetNote}</small>
+      </div>
+      {asking && <Survey onClose={() => setAsking(false)} />}
+
+      <fieldset className="ticks">
         <legend>{t.newsLanguages}</legend>
         {LANGS.map((lang) => (
           <label key={lang}>
             <input
               type="checkbox"
               checked={prefs.newsLangs.includes(lang)}
-              onChange={() => update({ newsLangs: toggle(prefs.newsLangs, lang) })}
+              onChange={() => update({ newsLangs: toggleRequired(prefs.newsLangs, lang) })}
             />
             {LANGUAGE_LABELS[lang]}
           </label>
         ))}
       </fieldset>
 
-      <fieldset>
+      <fieldset className="ticks">
         <legend>{t.topicsLabel}</legend>
         <p className="muted note">{t.topicLangsNote}</p>
         <p className="muted note">{t.subtopicsNote}</p>
@@ -109,7 +127,7 @@ export default function Settings() {
                     type="checkbox"
                     checked={on}
                     onChange={() => {
-                      const next = toggle(prefs.topics, topic);
+                      const next = toggleRequired(prefs.topics, topic);
                       update({ topics: TOPICS.filter((x) => next.includes(x)) });
                     }}
                   />
@@ -153,7 +171,7 @@ export default function Settings() {
         })}
       </fieldset>
 
-      <fieldset>
+      <fieldset className="ticks sources">
         <legend>{t.sourcesLabel}</legend>
         {usedLangs.map((lang) => {
           const names = [...new Set(data?.feeds.filter((f) => f.lang === lang).map((f) => f.name))];
@@ -175,8 +193,8 @@ export default function Settings() {
         })}
       </fieldset>
 
-      <Words label={t.followedLabel} value={prefs.followed} onChange={(followed) => update({ followed })} />
-      <Words label={t.mutedLabel} value={prefs.muted} onChange={(muted) => update({ muted })} />
+      <Words key={`followed-${resets}`} label={t.followedLabel} value={prefs.followed} onChange={(followed) => update({ followed })} />
+      <Words key={`muted-${resets}`} label={t.mutedLabel} value={prefs.muted} onChange={(muted) => update({ muted })} />
       <p className="muted">{t.onePerLine}</p>
 
       <fieldset>

@@ -8,6 +8,8 @@ import {
   isWanted,
   restoreTopics,
   sortStories,
+  coverAustria,
+  toggleRequired,
   toggleTopicLang,
   withoutSources,
   wordMatcher,
@@ -120,4 +122,16 @@ test("versions of an event become one card in the preferred language", () => {
 test("a single language of an event is an ordinary story", () => {
   const alone = { ...story, event: "e" };
   assert.deepEqual(groupEvents([alone], ["ru", "en", "de"]), [alone]);
+});
+
+test("the last item of a required list stays", () => {
+  assert.deepEqual(toggleRequired(["de"], "de"), ["de"]);
+  assert.deepEqual(toggleRequired(["de"], "ru"), ["de", "ru"]);
+  assert.deepEqual(toggleRequired(["de", "ru"], "de"), ["ru"]);
+});
+
+test("a chosen Austria topic gets German", () => {
+  assert.deepEqual(coverAustria(["austria"], ["ru"], {}), { austria: ["de"] });
+  assert.deepEqual(coverAustria(["austria"], ["de", "ru"], {}), {});
+  assert.deepEqual(coverAustria(["tech"], ["ru"], {}), {});
 });

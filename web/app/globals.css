@@ -1205,6 +1205,49 @@ fieldset .chips button[aria-pressed="false"] {
   font-weight: 400;
 }
 
+/* Lists to pick from get tick boxes, like the topic menu; switches stay for on / off settings. */
+.ticks input[type="checkbox"] {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.ticks input[type="checkbox"]::after {
+  position: static;
+  width: 4px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid transparent;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  background: none;
+  rotate: 45deg;
+  transition: none;
+}
+
+.ticks input[type="checkbox"]:checked {
+  border-color: var(--accent);
+}
+
+.ticks input[type="checkbox"]:checked::after {
+  border-color: var(--accent-ink);
+  background: none;
+  translate: none;
+}
+
+/* Columns, so a long list of outlets can be scanned. */
+.sources > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.sources h2 {
+  grid-column: 1 / -1;
+}
+
 .note {
   width: 100%;
   margin: 0;
@@ -1228,7 +1271,7 @@ fieldset > .topic-row {
 }
 
 .topic-row .subs {
-  padding-left: 43px;
+  padding-left: 27px;
 }
 
 fieldset h2 {
@@ -1724,4 +1767,79 @@ html:has(dialog.reader[open]) {
   gap: 2px;
   padding: 8px 0;
   border-top: 1px solid var(--line);
+}
+
+/* The questions of the first visit. */
+html:has(dialog.survey[open]) {
+  overflow: hidden;
+}
+
+.survey {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(90dvh, 900px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+
+.survey::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+.survey .body {
+  padding: 20px 22px 4px;
+}
+
+.survey h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.survey p {
+  margin: 6px 0 14px;
+}
+
+.survey fieldset .note {
+  margin: 0;
+}
+
+/* One of several: the chosen one has to stand out. */
+.survey .single button[aria-pressed="true"] {
+  border-color: var(--mark);
+  color: var(--mark);
+  font-weight: 600;
+}
+
+.survey .topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+}
+
+.survey .sub-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Always in reach, however long the questions get. */
+.survey-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
 }

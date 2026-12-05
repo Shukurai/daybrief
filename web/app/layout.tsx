@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Header from "@/components/Header";
+import { FirstVisit } from "@/components/Survey";
 import { PrefsProvider } from "@/lib/prefs";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </footer>
             </div>
           </div>
+          <FirstVisit />
         </PrefsProvider>
       </body>
     </html>

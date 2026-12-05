@@ -209,6 +209,7 @@ export default function Home() {
     const onKey = (event: KeyboardEvent) => {
       if (opened || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement;
+      if (target.closest("dialog")) return;
       if (target.closest("input, textarea")) {
         if (event.key === "Escape") target.blur();
         return;

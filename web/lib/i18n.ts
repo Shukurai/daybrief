@@ -93,6 +93,16 @@ const en = {
   noTranslations: "No translations yet. Run the collector.",
   progress: "Read today",
   outlets: "Outlets",
+  surveyTitle: "What are you interested in?",
+  surveyNote: "Set it up once. You can change everything later in the settings.",
+  surveyAll: "Nothing ticked: all topics are shown.",
+  surveyAustria: "Austrian news exists only in German, so German is added for that topic.",
+  done: "Done",
+  skip: "Skip",
+  setupAgain: "Set up again",
+  resetSettings: "Reset settings",
+  resetConfirm: "Press again to reset",
+  resetNote: "Saved stories and read marks stay.",
 };
 
 type Dictionary = typeof en;
@@ -190,6 +200,16 @@ const de: Dictionary = {
   noTranslations: "Noch keine Übersetzungen. Sammler starten.",
   progress: "Heute gelesen",
   outlets: "Medien",
+  surveyTitle: "Was interessiert dich?",
+  surveyNote: "Einmal einrichten. Alles lässt sich später in den Einstellungen ändern.",
+  surveyAll: "Nichts angehakt: Alle Themen werden gezeigt.",
+  surveyAustria: "Nachrichten zu Österreich gibt es nur auf Deutsch, daher kommt Deutsch für dieses Thema dazu.",
+  done: "Fertig",
+  skip: "Überspringen",
+  setupAgain: "Neu einrichten",
+  resetSettings: "Einstellungen zurücksetzen",
+  resetConfirm: "Zum Zurücksetzen erneut drücken",
+  resetNote: "Gespeichertes und Lesestatus bleiben.",
 };
 
 const ru: Dictionary = {
@@ -285,6 +305,16 @@ const ru: Dictionary = {
   noTranslations: "Переводов пока нет. Запустите сборщик.",
   progress: "Прочитано сегодня",
   outlets: "Изданий",
+  surveyTitle: "Что вам интересно?",
+  surveyNote: "Настройте один раз. Потом всё можно поменять в настройках.",
+  surveyAll: "Если ничего не отмечать, покажем все темы.",
+  surveyAustria: "Новости Австрии есть только на немецком, поэтому для этой темы добавим немецкий.",
+  done: "Готово",
+  skip: "Пропустить",
+  setupAgain: "Настроить заново",
+  resetSettings: "Сбросить настройки",
+  resetConfirm: "Нажмите ещё раз, чтобы сбросить",
+  resetNote: "Сохранённое и отметки о прочитанном останутся.",
 };
 
 export const TEXT: Record<Lang, Dictionary> = { en, de, ru };

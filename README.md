@@ -35,6 +35,7 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
 - A story opens over the list with a button to the original. It shows the AI summary if there is one;
   otherwise the longer text its feed offers (if any), openly licensed outlets in full with author and licence
 - An event reported in several of your languages is one card, with the other headlines inside
+- The first visit asks for interface language, news languages and topics; the settings can run that again or reset
 - Everything personal stays in the browser: no account, no tracking
 - Statistics page: articles collected, duplicates merged, broken feeds, run history
 - A single broken feed never stops a run; an empty run never overwrites good data

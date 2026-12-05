@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export const LANGS = ["de", "en", "ru"] as const;
 export type Lang = (typeof LANGS)[number];
+export const LANGUAGE_LABELS: Record<Lang, string> = { de: "Deutsch", en: "English", ru: "Русский" };
 
 export const TOPICS = [
   "world",

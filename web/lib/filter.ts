@@ -28,6 +28,18 @@ export function toggleTopicLang(
   return result;
 }
 
+/** Add or remove an item of a list that must not become empty. */
+export function toggleRequired<T>(list: T[], item: T): T[] {
+  if (!list.includes(item)) return [...list, item];
+  return list.length > 1 ? list.filter((x) => x !== item) : list;
+}
+
+/** Austrian news exists only in German: without this, choosing the topic could show nothing. */
+export function coverAustria(topics: readonly Topic[], general: Lang[], own: TopicLangs): TopicLangs {
+  if (!topics.includes("austria") || langsFor("austria", general, own).includes("de")) return own;
+  return { ...own, austria: ["de"] };
+}
+
 /**
  * One card per event: the versions in other languages are folded into the one whose
  * language comes first in `preferred`. Pass only the stories the reader wants, so a
