@@ -70,7 +70,7 @@ Add the repository secret `ANTHROPIC_API_KEY`. Without it everything else works 
 - **Event summaries:** for events reported by at least two outlets, the model writes a few
   sentences in German, English and Russian from the headlines and teasers of those outlets'
   feeds. Article pages are never fetched. The popup labels it as written by AI and links the
-  sources. One request per event, at most 40 per run (`DAYBRIEF_MAX_BRIEFS`); unchanged events
+  sources. One request per event, at most 150 per run (`DAYBRIEF_MAX_BRIEFS`); unchanged events
   are not summarised again.
 - **Digest:** a short briefing per topic on the front page.
 

@@ -16,7 +16,7 @@ MODEL = digest.MODEL
 LANGS = ("de", "en", "ru")
 MIN_OUTLETS = 2
 # One request per event, so this also limits what a run can cost.
-DEFAULT_LIMIT = 40
+DEFAULT_LIMIT = 150
 # Give up after this many failures in a row (wrong key, no credit, outage).
 MAX_FAILURES = 3
 
