@@ -31,6 +31,7 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
 - Visual style inspired by the [Haulix dashboard concept](https://dribbble.com/shots/27229691-UI-UX-Design-for-Logistics-Dashboard-Haulix) by Phenomenon Studio; no assets are taken from it
 - Optional translation of headlines and teasers into DE, EN or RU (local model, no API key), with the original one click away
 - One entry per story, with links to every outlet that reported it
+- One click shows only the stories that have an AI summary
 - A story opens over the list with a button to the original. It shows the AI summary if there is one;
   otherwise the longer text its feed offers (if any), openly licensed outlets in full with author and licence
 - An event reported in several of your languages is one card, with the other headlines inside

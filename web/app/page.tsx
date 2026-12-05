@@ -41,8 +41,8 @@ const PAGE = 24;
 
 type View = "all" | "followed" | "saved";
 
-/** The view, the topics and the search live in the address, so they survive reloads and can be bookmarked. */
-function fromAddress(): { view: View; picked: Topic[]; sub: string; query: string } {
+/** The view, the topics, the AI filter and the search live in the address, so they survive reloads and can be bookmarked. */
+function fromAddress(): { view: View; picked: Topic[]; sub: string; query: string; ai: boolean } {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get("view") ?? "";
   const view: View = raw === "followed" || raw === "saved" ? raw : "all";
@@ -53,6 +53,7 @@ function fromAddress(): { view: View; picked: Topic[]; sub: string; query: strin
     picked: view === "all" ? TOPICS.filter((topic) => wanted.includes(topic)) : [],
     sub: params.get("sub") ?? "",
     query: params.get("q") ?? "",
+    ai: params.get("ai") === "1",
   };
 }
 
@@ -69,6 +70,8 @@ export default function Home() {
   const [picked, setPicked] = useState<Topic[]>(start.picked);
   const [sub, setSub] = useState(start.sub);
   const [query, setQuery] = useState(start.query);
+  // Only stories that have an AI summary.
+  const [ai, setAi] = useState(start.ai);
   const [source, setSource] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [cursor, setCursor] = useState(-1);
@@ -105,9 +108,10 @@ export default function Home() {
     if (picked.length) params.set("topics", picked.join(","));
     if (sub) params.set("sub", sub);
     if (query) params.set("q", query);
+    if (ai) params.set("ai", "1");
     const suffix = params.size ? `?${params}` : "";
     window.history.replaceState(window.history.state, "", window.location.pathname + suffix);
-  }, [view, picked, sub, query]);
+  }, [view, picked, sub, query, ai]);
 
   const reset = () => {
     setLimit(PAGE);
@@ -159,12 +163,16 @@ export default function Home() {
   const subs = topic ? subtopicsOf(topic).filter((item) => whole.some((s) => s.sub === item)) : [];
   const chosenSub: Sub | "" = subs.find((item) => item === sub) ?? "";
   const section = chosenSub ? whole.filter((s) => s.sub === chosenSub) : whole;
-  const sourceNames = [...new Set(section.flatMap((s) => s.sources.map((x) => x.name)))].sort();
+  // Saved stories are from earlier days too, whose summaries are gone: no AI filter there.
+  const summed = view === "saved" ? [] : section.filter((s) => s.brief);
+  const aiOn = ai && view !== "saved";
+  const pool = aiOn ? summed : section;
+  const sourceNames = [...new Set(pool.flatMap((s) => s.sources.map((x) => x.name)))].sort();
   const chosenSource = sourceNames.includes(source) ? source : "";
 
   // 3. Toolbar filters.
   const needle = query.trim().toLocaleLowerCase();
-  const filtered = section.filter(
+  const filtered = pool.filter(
     (story) =>
       (!chosenSource || story.sources.some((s) => s.name === chosenSource)) &&
       (!needle ||
@@ -184,7 +192,7 @@ export default function Home() {
         : sortStories(filtered, prefs.sort);
   const mixed = new Set(filtered.map((s) => s.lang)).size > 1;
   // The unfiltered start view is a front page; everything else is one plain grid.
-  const grouped = view === "all" && !picked.length && prefs.sort === "top" && !needle && !chosenSource;
+  const grouped = view === "all" && !picked.length && prefs.sort === "top" && !needle && !chosenSource && !aiOn;
   const front = grouped ? frontPage(ordered, prefs.topics, columns >= 3 ? columns : 4) : null;
   // Stories in the order they appear on screen, for keyboard control.
   const shown = front
@@ -357,6 +365,22 @@ export default function Home() {
           </p>
         </div>
         <div className="toolbar">
+          {/* Stays while switched on, so it can be switched off in a section without summaries. */}
+          {view !== "saved" && (summed.length > 0 || ai) && (
+            <div className="chips">
+              <button
+                aria-pressed={ai}
+                onClick={() => {
+                  setAi(!ai);
+                  setSource("");
+                  reset();
+                }}
+              >
+                {t.briefTitle}
+                <small>{summed.length}</small>
+              </button>
+            </div>
+          )}
           <Select
             label={t.source}
             value={chosenSource}
