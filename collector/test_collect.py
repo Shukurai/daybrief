@@ -174,6 +174,9 @@ class BriefTest(unittest.TestCase):
         found = briefs.events(stories, {})
         self.assertEqual([event["outlets"] for event in found], [3, 2])
 
+    def test_two_feeds_of_one_house_are_one_outlet(self):
+        self.assertEqual(briefs.events([self.story("a", "ORF Wien", "ORF Regionen")], {}), [])
+
     def test_summary_marks_every_version_and_is_not_paid_for_twice(self):
         calls = []
 
