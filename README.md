@@ -14,12 +14,12 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
                  ├─ link the same event across languages (local model)
                  ├─ rank by number of outlets, then recency
                  ├─ translate headlines and teasers (local model)
-                 └─ optional AI digest (Claude API)
+                 └─ optional AI summaries and digest (Claude API)
 ```
 
 ## Features
 
-- 10 topics with subtopics (Europe, AI, space, film, football, …) from 110 feeds; topics,
+- 10 topics with subtopics (Europe, AI, space, film, football, …) from 113 feeds; topics,
   subtopics, news languages and single outlets can be switched on and off
 - Followed keywords get their own section; muted keywords are hidden
 - Read marks with undo, "unread only", saved stories that survive the daily update
@@ -31,7 +31,8 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
 - Visual style inspired by the [Haulix dashboard concept](https://dribbble.com/shots/27229691-UI-UX-Design-for-Logistics-Dashboard-Haulix) by Phenomenon Studio; no assets are taken from it
 - Optional translation of headlines and teasers into DE, EN or RU (local model, no API key), with the original one click away
 - One entry per story, with links to every outlet that reported it
-- A story opens over the list with the longer text its feed offers (if any) and a button to the original
+- A story opens over the list with the longer text its feed offers (if any) and a button to the original;
+  openly licensed outlets are shown in full, with author and licence
 - An event reported in several of your languages is one card, with the other headlines inside
 - Everything personal stays in the browser: no account, no tracking
 - Statistics page: articles collected, duplicates merged, broken feeds, run history
@@ -62,10 +63,20 @@ needs Node.js 22.18+ or 24).
 3. The workflow in `.github/workflows/daily.yml` commits new data every morning, and Vercel
    redeploys on each commit. Start it once by hand under **Actions → Daily briefing**.
 
-### AI digest (optional, paid)
+### AI summaries and digest (optional, paid)
 
 Add the repository secret `ANTHROPIC_API_KEY`. Without it everything else works the same.
-The model can be changed with the environment variable `DAYBRIEF_MODEL`.
+
+- **Event summaries:** for events reported by at least two outlets, the model writes a few
+  sentences in German, English and Russian from the headlines and teasers of those outlets'
+  feeds. Article pages are never fetched. The popup labels it as written by AI and links the
+  sources. One request per event, at most 40 per run (`DAYBRIEF_MAX_BRIEFS`); unchanged events
+  are not summarised again.
+- **Digest:** a short briefing per topic on the front page.
+
+The daily GitHub run uses `claude-haiku-5-5` (a run by hand defaults to `claude-opus-5-5`);
+`DAYBRIEF_MODEL` changes it (in GitHub Actions a repository variable). Token use of the summaries is printed in the run's log. Neither feature has been run
+against the real API yet, and the quality of the summaries has not been measured.
 
 ## Design decisions and limits
 
@@ -108,7 +119,11 @@ The model can be changed with the environment variable `DAYBRIEF_MODEL`.
   `collect.py --translate-to ru` limits the languages; `--translate-to` alone skips the step. Unchanged stories are not translated twice.
 - **Content.** Only what the publishers put into their own RSS feeds is shown: headlines,
   teasers, image links and, when a story is opened, up to 1,200 characters of a longer feed text
-  (`more.json`). Article pages are never fetched, and every story links to the original. Check each publisher's feed terms before
+  (`more.json`). Article pages are never fetched, and every story links to the original.
+  Whole articles are shown only for Global Voices (CC BY 3.0) and netzpolitik.org (CC BY-NC-SA 4.0),
+  as set by `license` in `sources.json`; pieces they took over from others are skipped, recognised
+  by their wording, which can miss some. Meduza does not allow reprinting, so only its teaser is
+  used (`teaserOnly`). Check each publisher's feed terms before
   running this as a public or commercial service.
 
 Sources are configured in `collector/sources.json`. A new topic or subtopic also has to be added

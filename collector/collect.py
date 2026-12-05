@@ -16,6 +16,7 @@ from pathlib import Path
 
 import feedparser
 
+import briefs
 import cross
 import dedupe
 import digest
@@ -54,18 +55,58 @@ def paragraphs(value: str) -> str:
     """Plain text of a feed's HTML, one paragraph per line."""
     text = re.sub(r"(?is)<(script|style|figure)\b.*?</\1>", " ", value or "")
     text = re.sub(r"(?i)</(p|div|li|h[1-6]|blockquote)>|<br\s*/?>", "\n", text)
+    # Inline tags go without leaving a gap, or "Hungary." would become "Hungary ."
+    text = re.sub(r"(?i)</?(a|abbr|b|code|em|i|mark|span|strong|sub|sup|u)\b[^>]*>", "", text)
     lines = (clean_text(line) for line in text.split("\n"))
     # WordPress feeds end with "The post ... appeared first on ...".
     kept = (line for line in lines if line and not READ_ON.match(line))
     return "\n".join(line for line in kept if "appeared first on" not in line)
 
 
-def longer_text(entry) -> str:
+# Outlets whose own articles may be reposted in full, with attribution.
+LICENSES = {
+    "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+    "CC BY-NC-SA 4.0": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+}
+# Wording that marks an article taken over from someone else, which the licence does not cover.
+TAKEN_OVER = re.compile(
+    r"(?i)content[- ]sharing|content partnership|republished|first appeared|originally delivered|"
+    r"originally published (?!on global voices)|соглашени\w* (об обмене|о сотрудничестве|о партн)|"
+    r"перепубликов|(впервые|изначально) (\w+ )?опубликов|gastbeitrag|crosspost|zuerst (erschienen|veröffentlicht)"
+)
+CREDIT = re.compile(r'(?s)class="credit-label">(.*?)</span>\s*<a[^>]*>(.*?)</a>')
+
+
+def full_text(entry, source: dict) -> dict | None:
+    """The whole article, only for a source with an open licence and only if it is the outlet's own."""
+    name = source.get("license")
+    body = max((c.get("value", "") for c in entry.get("content", [])), key=len, default="")
+    if not name or not body:
+        return None
+    # Global Voices names author and translator in a footer; others use the feed's author field.
+    credit = "; ".join(f"{clean_text(role)}: {clean_text(who)}" for role, who in CREDIT.findall(body))
+    credit = credit or ", ".join(a["name"] for a in entry.get("authors", []) if a.get("name"))
+    if not credit or "Guest Contributor" in credit:  # the licence requires naming the author
+        return None
+    # Photo captions (their pictures have other licences), adverts, and the footer read above.
+    body = body.split('<div class="gv-rss-footer"')[0]
+    body = re.sub(r'(?s)<div[^>]*class="(?:wp-caption[ "]|netzpolitik-cta).*?</div>', " ", body)
+    body = re.sub(r'(?s)<p class="originally-published">.*?</p>', " ", body)
+    lines = [l for l in paragraphs(body).split("\n") if "Spende jetzt" not in l and l.strip("─✦ ")]
+    tags = " ".join(t.get("term", "") for t in entry.get("tags", []))
+    if not lines or TAKEN_OVER.search(" ".join([tags, *lines[:6], *lines[-3:]])):
+        return None
+    return {"text": "\n".join(lines), "by": credit, "license": name, "licenseUrl": LICENSES[name]}
+
+
+def longer_text(entry, teaser_only: bool = False) -> str:
     """What the feed offers beyond the teaser on the card; empty if nothing.
 
     Only text the publisher put into its own feed: article pages are never fetched.
     """
     offered = [entry.get("summary", ""), *(c.get("value", "") for c in entry.get("content", []))]
+    if teaser_only:
+        offered = offered[:1]
     best = max((paragraphs(value) for value in offered), key=len)
     return shorten(best, MORE_LENGTH) if len(best) > SUMMARY_LENGTH else ""
 
@@ -105,7 +146,8 @@ def parse_entry(entry, source: dict, now: datetime) -> dict | None:
         "url": url,
         "summary": "" if summary == title else shorten(summary),
         "image": find_image(entry),
-        "more": longer_text(entry),
+        # A dict is a full article under an open licence, a string a longer excerpt.
+        "more": full_text(entry, source) or longer_text(entry, source.get("teaserOnly", False)),
         "published": published.isoformat(timespec="seconds"),
         "source": source["name"],
         "lang": source["lang"],
@@ -137,7 +179,8 @@ def fetch(source: dict, now: datetime) -> tuple[list, dict]:
 
 def to_story(group: list) -> dict:
     """Merge a group of articles into one card."""
-    main = max(group, key=lambda a: (bool(a["image"]), len(a["summary"])))
+    # An article that may be shown in full goes first, then one with a picture.
+    main = max(group, key=lambda a: (isinstance(a.get("more"), dict), bool(a["image"]), len(a["summary"])))
     sources, seen = [], set()
     # The main article comes first: the card shows its source next to its headline.
     for article in [main, *group]:
@@ -209,7 +252,12 @@ def run(out_dir: Path, targets: tuple = tuple(translate.CODES)) -> int:
     stories = rank(stories)
     # Kept in a file of its own, which the site loads only when a story is opened.
     longer = {story["url"]: text for story in stories if (text := story.pop("more"))}
+    for story in stories:
+        if isinstance(longer.get(story["url"]), dict):
+            story["full"] = True  # the card says so
     summaries = digest.build(stories)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summed_up = briefs.build(stories, {a["url"]: a["summary"] for a in articles}, out_dir)
     stats = {
         "date": now.isoformat(timespec="seconds"),
         "feeds": len(reports),
@@ -221,7 +269,7 @@ def run(out_dir: Path, targets: tuple = tuple(translate.CODES)) -> int:
         "seconds": round(time.monotonic() - started, 1),
     }
 
-    out_dir.mkdir(parents=True, exist_ok=True)
+    write_json(out_dir / "briefs.json", summed_up)
     # Before latest.json, so the site never shows new stories with yesterday's translations.
     translated = translate.add_translations(stories, out_dir, targets=targets) if targets else "off"
     write_json(out_dir / "more.json", longer)
@@ -235,7 +283,8 @@ def run(out_dir: Path, targets: tuple = tuple(translate.CODES)) -> int:
     print(
         f"{stats['articles']} articles -> {stats['stories']} stories "
         f"({stats['merged']} duplicates merged, {events} events in several languages), {stats['failed']}/{stats['feeds']} feeds failed, "
-        f"digest: {', '.join(summaries) or 'off'}, translations: {translated}"
+        f"digest: {', '.join(summaries) or 'off'}, stories with an AI summary: {len(summed_up)}, "
+        f"translations: {translated}"
     )
     for report in reports:
         if not report["ok"]:

@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-MODEL = os.environ.get("DAYBRIEF_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("DAYBRIEF_MODEL") or "claude-opus-5-5"
 LANGUAGE_NAMES = {"en": "English", "de": "German", "ru": "Russian"}
 HEADLINES_PER_TOPIC = 8
 
@@ -18,6 +18,18 @@ SYSTEM = (
 
 def enabled() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def options() -> dict:
+    """Request settings that depend on the model."""
+    found = {}
+    if MODEL in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"):
+        found["output_config"] = {"effort": "low"}  # short summaries need little reasoning
+    if MODEL in ("claude-opus-5-5", "claude-sonnet-5-5"):
+        # Server-side fallback: if the request is declined, another model answers it.
+        found["betas"] = ["server-side-fallback-2026-07-01"]
+        found["fallbacks"] = "default"
+    return found
 
 
 def build(stories: list) -> dict:
@@ -61,11 +73,7 @@ def build(stories: list) -> dict:
             ],
             "output_format": Briefing,
         }
-        if MODEL == "claude-opus-5-5":
-            # Server-side fallback: if the request is declined, another model answers it.
-            request["output_config"] = {"effort": "low"}
-            request["betas"] = ["server-side-fallback-2026-07-01"]
-            request["fallbacks"] = "default"
+        request.update(options())
 
         try:
             response = client.beta.messages.parse(**request)

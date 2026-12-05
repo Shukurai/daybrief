@@ -38,6 +38,12 @@ export function subtopicsOf(topic: Topic): readonly Sub[] {
   return SUBTOPICS[topic];
 }
 
+/** A string is a longer excerpt from the feed; an object a whole article under an open licence. */
+export type Longer = string | { text: string; by: string; license: string; licenseUrl: string };
+
+/** An AI summary of an event in each language, and the feed items it was made from. */
+export type Brief = Record<Lang, string> & { from: { name: string; url: string }[] };
+
 export type Story = {
   id: string;
   title: string;
@@ -49,6 +55,10 @@ export type Story = {
   /** Null if the story fits no subtopic; missing in stories saved by an older version. */
   sub?: Sub | null;
   published: string;
+  /** The whole article can be read here (openly licensed outlet). */
+  full?: boolean;
+  /** There is an AI summary of the event (briefs.json). */
+  brief?: boolean;
   /** Shared by stories about the same event in different languages. */
   event?: string;
   /** `lang` is set where a card combines several languages. */

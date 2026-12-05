@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 import { timeAgo } from "@/components/StoryCard";
-import { useJson, type Lang, type Story } from "@/lib/data";
+import { useJson, type Brief, type Lang, type Longer, type Story } from "@/lib/data";
 import { SUB_NAMES, TEXT, TOPIC_NAMES } from "@/lib/i18n";
 import { usePrefs } from "@/lib/prefs";
 
@@ -24,7 +24,9 @@ export default function StoryDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [original, setOriginal] = useState(false);
   // Longer feed texts by story address. A story saved on an earlier day may have none.
-  const { data: longer } = useJson<Record<string, string>>("/data/more.json");
+  const { data: longer } = useJson<Record<string, Longer>>("/data/more.json");
+
+  const { data: briefs } = useJson<Record<string, Brief>>("/data/briefs.json");
 
   useEffect(() => {
     const element = dialog.current;
@@ -35,8 +37,13 @@ export default function StoryDialog(props: Props) {
   const [first, ...rest] = story.sources;
   const found = props.translated(story.url, story.lang);
   const translation = original ? undefined : found;
-  const text = longer?.[story.url];
+  const entry = longer?.[story.url];
+  const full = typeof entry === "object" ? entry : undefined;
+  const text = typeof entry === "string" ? entry : entry?.text;
   const language = translation ? props.target : story.lang;
+  // The summary exists in all three languages: the reading language, else the interface's.
+  const briefLang = prefs.translate ? props.target : prefs.ui;
+  const brief = story.brief ? briefs?.[story.url] : undefined;
   // Only headline and teaser are translated, so a longer text stays in its own language.
   const teaser = translation ? translation[1] : text ? "" : story.summary;
   const close = () => dialog.current?.close();
@@ -78,6 +85,23 @@ export default function StoryDialog(props: Props) {
         <h2 id="reader-title" lang={language}>
           {translation?.[0] ?? story.title}
         </h2>
+        {brief && (
+          <section className="brief">
+            <h3>{t.briefTitle}</h3>
+            <p lang={briefLang}>{brief[briefLang]}</p>
+            <small>
+              {t.briefNote}{" "}
+              {brief.from.map((item, index) => (
+                <span key={item.url}>
+                  {index > 0 && ", "}
+                  <a href={item.url} {...external}>
+                    {item.name}
+                  </a>
+                </span>
+              ))}
+            </small>
+          </section>
+        )}
         {teaser && <p lang={language}>{teaser}</p>}
         {text && (
           <div className="longer" lang={story.lang}>
@@ -86,12 +110,26 @@ export default function StoryDialog(props: Props) {
                 {t.fromFeed} ({story.lang.toUpperCase()}, {t.untranslated})
               </small>
             )}
+            {/* The licences ask for author, link and licence at the top. */}
+            {full && (
+              <small className="credit" lang={prefs.ui}>
+                {full.by} ·{" "}
+                <a href={story.url} {...external}>
+                  {first.name}
+                </a>{" "}
+                ·{" "}
+                <a href={full.licenseUrl} {...external}>
+                  {full.license}
+                </a>{" "}
+                · {t.textOnly}
+              </small>
+            )}
             {text.split("\n").map((line, index) => (
               <p key={index}>{line}</p>
             ))}
           </div>
         )}
-        {longer && <p className="note">{text ? t.fullAtSource : t.onlyTeaser}</p>}
+        {longer && !full && <p className="note">{text ? t.fullAtSource : t.onlyTeaser}</p>}
         <div className="actions">
           <a className="go" href={story.url} {...external}>
             {t.readAt} {first.name} ↗

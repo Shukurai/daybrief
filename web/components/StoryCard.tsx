@@ -91,6 +91,8 @@ export default function StoryCard(props: Props) {
             </span>
           )}
           <span className="tag">{first.name}</span>
+          {story.full && <span className="tag full">{t.fullTag}</span>}
+          {story.brief && <span className="tag full">{t.briefTitle}</span>}
           {/* The subtopic says more than the topic, so it wins. */}
           {story.sub ? (
             <span className="tag">{SUB_NAMES[prefs.ui][story.sub]}</span>

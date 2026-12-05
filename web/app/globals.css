@@ -1646,6 +1646,31 @@ html:has(dialog.reader[open]) {
   line-height: 1.6;
 }
 
+:is(.reader, .card) .tag.full {
+  color: var(--mark);
+  font-weight: 600;
+}
+
+.reader .brief {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--raise);
+}
+
+.reader .brief h3 {
+  margin: 0;
+  color: var(--mark);
+}
+
+.reader .brief p {
+  margin: 6px 0 10px;
+}
+
+.reader .brief small {
+  color: var(--muted);
+}
+
 .reader .longer small {
   display: block;
   margin-top: 16px;

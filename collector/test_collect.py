@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from unittest import mock
 
+import briefs
 import collect
 import cross
 import dedupe
@@ -98,6 +99,31 @@ class CollectTest(unittest.TestCase):
         self.assertNotIn("x()", text)
         self.assertLessEqual(len(text), collect.MORE_LENGTH + 1)
 
+    licensed = {"license": "CC BY 3.0"}
+    footer = '<div class="gv-rss-footer"><span class="credit-label">Written by</span> <a href="#">Ann Lee</a></div>'
+
+    def test_full_text_needs_a_licence_and_keeps_the_credit(self):
+        body = '<p>Fact.</p><div class="wp-caption x"><p>Photo by Bo.</p></div><p>More.</p>' + self.footer
+        entry = {"content": [{"value": body}]}
+        self.assertIsNone(collect.full_text(entry, {}))
+        found = collect.full_text(entry, self.licensed)
+        self.assertEqual((found["text"], found["by"]), ("Fact.\nMore.", "Written by: Ann Lee"))
+
+    def test_taken_over_articles_are_not_shown_in_full(self):
+        for note in (
+            "An edited version is republished as part of a content-sharing agreement.",
+            "Переведённая версия публикуется в рамках соглашения об обмене контентом.",
+        ):
+            entry = {"content": [{"value": f"<p>{note}</p><p>Text.</p>{self.footer}"}]}
+            self.assertIsNone(collect.full_text(entry, self.licensed))
+
+    def test_teaser_only_ignores_the_full_content(self):
+        entry = {"summary": "Short.", "content": [{"value": "<p>" + "word " * 100 + "</p>"}]}
+        self.assertEqual(collect.longer_text(entry, teaser_only=True), "")
+
+    def test_inline_tags_leave_no_gap(self):
+        self.assertEqual(collect.paragraphs('<p>In <a href="#">Hungary</a>.<br>Next</p>'), "In Hungary.\nNext")
+
     def test_link_labels_are_left_out(self):
         text = collect.paragraphs("<p>Fact.</p><p><a>Continue reading...</a></p><p>Читать далее →</p>")
         self.assertEqual(text, "Fact.")
@@ -131,6 +157,55 @@ class CollectTest(unittest.TestCase):
         ]
         story = collect.to_story(group)
         self.assertEqual((story["topic"], story["sub"]), ("tech", "ai"))
+
+
+class BriefTest(unittest.TestCase):
+    @staticmethod
+    def story(key, *outlets, event=None):
+        sources = [{"name": o, "title": f"{o} headline", "url": f"{key}/{o}"} for o in outlets]
+        return {"id": key, "url": sources[0]["url"], "event": event, "sources": sources}
+
+    def build(self, stories, ask, folder):
+        return briefs.build(stories, {"a/A": "Teaser."}, Path(folder), ask)
+
+    def test_only_events_of_two_outlets_and_linked_languages_count_together(self):
+        stories = [self.story("a", "A"), self.story("b", "B", "C"), self.story("c", "D", event="e"),
+                   self.story("d", "E", "F", event="e")]
+        found = briefs.events(stories, {})
+        self.assertEqual([event["outlets"] for event in found], [3, 2])
+
+    def test_summary_marks_every_version_and_is_not_paid_for_twice(self):
+        calls = []
+
+        def ask(items):
+            calls.append(items)
+            return {"de": "d", "en": "e", "ru": "r"}
+
+        with tempfile.TemporaryDirectory() as folder:
+            stories = [self.story("a", "A", event="e"), self.story("b", "B", event="e")]
+            first = self.build(stories, ask, folder)
+            self.assertEqual(sorted(first), ["a/A", "b/B"])
+            self.assertTrue(all(s["brief"] for s in stories))
+            (Path(folder) / "briefs.json").write_text(json.dumps(first), "utf-8")
+            self.assertEqual(self.build(stories, ask, folder), first)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0]["teaser"], "Teaser.")
+
+    def test_failures_stop_asking_but_not_the_run(self):
+        calls = []
+
+        def ask(items):
+            calls.append(items)
+            raise RuntimeError("no credit")
+
+        stories = [self.story(str(n), "A", "B") for n in range(10)]
+        with tempfile.TemporaryDirectory() as folder, mock.patch("sys.stderr"):
+            self.assertEqual(self.build(stories, ask, folder), {})
+        self.assertEqual(len(calls), briefs.MAX_FAILURES)
+
+    def test_without_credentials_nothing_happens(self):
+        with mock.patch.dict("os.environ", {}, clear=True), tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(briefs.build([self.story("a", "A", "B")], {}, Path(folder)), {})
 
 
 class SubtopicTest(unittest.TestCase):

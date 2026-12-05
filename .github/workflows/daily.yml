@@ -33,8 +33,11 @@ jobs:
       - run: python -m unittest discover -s collector
       - run: python collector/collect.py
         env:
-          # Optional: add this repository secret to enable the AI digest.
+          # Optional and paid: this repository secret enables the AI summaries and digest.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Optional repository variables: another model, or more or fewer summaries.
+          DAYBRIEF_MODEL: ${{ vars.DAYBRIEF_MODEL || 'claude-haiku-5-5' }}
+          DAYBRIEF_MAX_BRIEFS: ${{ vars.DAYBRIEF_MAX_BRIEFS }}
       - name: Commit new data
         run: |
           git config user.name "github-actions[bot]"
