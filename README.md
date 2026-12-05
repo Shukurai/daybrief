@@ -31,8 +31,8 @@ RSS feeds ──> collector (Python) ──> JSON files ──> website (Next.js
 - Visual style inspired by the [Haulix dashboard concept](https://dribbble.com/shots/27229691-UI-UX-Design-for-Logistics-Dashboard-Haulix) by Phenomenon Studio; no assets are taken from it
 - Optional translation of headlines and teasers into DE, EN or RU (local model, no API key), with the original one click away
 - One entry per story, with links to every outlet that reported it
-- A story opens over the list with the longer text its feed offers (if any) and a button to the original;
-  openly licensed outlets are shown in full, with author and licence
+- A story opens over the list with a button to the original. It shows the AI summary if there is one;
+  otherwise the longer text its feed offers (if any), openly licensed outlets in full with author and licence
 - An event reported in several of your languages is one card, with the other headlines inside
 - Everything personal stays in the browser: no account, no tracking
 - Statistics page: articles collected, duplicates merged, broken feeds, run history
@@ -75,8 +75,9 @@ Add the repository secret `ANTHROPIC_API_KEY`. Without it everything else works 
 - **Digest:** a short briefing per topic on the front page.
 
 The daily GitHub run uses `claude-haiku-5-5` (a run by hand defaults to `claude-opus-5-5`);
-`DAYBRIEF_MODEL` changes it (in GitHub Actions a repository variable). Token use of the summaries is printed in the run's log. Neither feature has been run
-against the real API yet, and the quality of the summaries has not been measured.
+`DAYBRIEF_MODEL` changes it (in GitHub Actions a repository variable). Token use of the summaries is printed
+in the run's log. The quality of the summaries has only been spot-checked by hand: they can attribute a claim
+to the wrong outlet or contain awkward wording.
 
 ## Design decisions and limits
 

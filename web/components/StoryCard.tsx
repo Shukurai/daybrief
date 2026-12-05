@@ -91,7 +91,8 @@ export default function StoryCard(props: Props) {
             </span>
           )}
           <span className="tag">{first.name}</span>
-          {story.full && <span className="tag full">{t.fullTag}</span>}
+          {/* With a summary the popup shows that instead of the article. */}
+          {story.full && !story.brief && <span className="tag full">{t.fullTag}</span>}
           {story.brief && <span className="tag full">{t.briefTitle}</span>}
           {/* The subtopic says more than the topic, so it wins. */}
           {story.sub ? (

@@ -16,7 +16,7 @@ type Props = {
   target: Lang;
 };
 
-/** A story opened over the list: what the outlets put into their feeds, and the way to the original. */
+/** A story opened over the list: the AI summary, or else the feed text, and the way to the original. */
 export default function StoryDialog(props: Props) {
   const { story } = props;
   const { prefs } = usePrefs();
@@ -26,7 +26,7 @@ export default function StoryDialog(props: Props) {
   // Longer feed texts by story address. A story saved on an earlier day may have none.
   const { data: longer } = useJson<Record<string, Longer>>("/data/more.json");
 
-  const { data: briefs } = useJson<Record<string, Brief>>("/data/briefs.json");
+  const { data: briefs, failed: noBriefs } = useJson<Record<string, Brief>>("/data/briefs.json");
 
   useEffect(() => {
     const element = dialog.current;
@@ -44,6 +44,9 @@ export default function StoryDialog(props: Props) {
   // The summary exists in all three languages: the reading language, else the interface's.
   const briefLang = prefs.translate ? props.target : prefs.ui;
   const brief = story.brief ? briefs?.[story.url] : undefined;
+  // A summary replaces what the feeds say. Wait for it instead of showing the feed text first;
+  // if it cannot be had, the feed text is better than an empty box.
+  const aiOnly = Boolean(brief) || (story.brief === true && !briefs && !noBriefs);
   // Only headline and teaser are translated, so a longer text stays in its own language.
   const teaser = translation ? translation[1] : text ? "" : story.summary;
   const close = () => dialog.current?.close();
@@ -102,8 +105,8 @@ export default function StoryDialog(props: Props) {
             </small>
           </section>
         )}
-        {teaser && <p lang={language}>{teaser}</p>}
-        {text && (
+        {!aiOnly && teaser && <p lang={language}>{teaser}</p>}
+        {!aiOnly && text && (
           <div className="longer" lang={story.lang}>
             {translation && (
               <small lang={prefs.ui}>
@@ -129,7 +132,7 @@ export default function StoryDialog(props: Props) {
             ))}
           </div>
         )}
-        {longer && !full && <p className="note">{text ? t.fullAtSource : t.onlyTeaser}</p>}
+        {!aiOnly && longer && !full && <p className="note">{text ? t.fullAtSource : t.onlyTeaser}</p>}
         <div className="actions">
           <a className="go" href={story.url} {...external}>
             {t.readAt} {first.name} ↗
@@ -145,7 +148,8 @@ export default function StoryDialog(props: Props) {
             </button>
           )}
         </div>
-        {rest.length > 0 && (
+        {/* The summary already links every item it was made from. */}
+        {!aiOnly && rest.length > 0 && (
           <>
             <h3>{t.otherOutlets}</h3>
             <ul>
